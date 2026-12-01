@@ -3,34 +3,29 @@
 include_once __DIR__ . '/../../backend/config.php';
 include_once BASE_PATH . 'backend/session.php';
 include_once BASE_PATH . 'backend/conexiones/db_connection.php';
-require_once BASE_PATH . 'backend/menu/menuRepository.php';
 
 header('Content-Type: application/json');
 
-
-$sql = "SELECT
-            m.id,
+$sql = "select m.id,
             COALESCE(mp.titulo,'RAIZ') padre,
             m.titulo,
-            COUNT(DISTINCT p.rol_id) roles,
-            COUNT(DISTINCT p.direccion_id) direcciones,
-            COUNT(DISTINCT p.user_id) usuarios,
-            CASE 
-                WHEN COUNT(DISTINCT p.rol_id)=0 AND COUNT(DISTINCT p.direccion_id)=0 AND COUNT(DISTINCT p.user_id)=0
-                    THEN 'SIN PERMISOS'
-                WHEN COUNT(DISTINCT p.rol_id)=0
-                    THEN 'SIN ROL'
-                    WHEN COUNT(DISTINCT p.direccion_id)=0 AND COUNT(DISTINCT p.user_id)=0
-                    THEN 'SIN DIRECCION'
-                ELSE 'OK'
-            END estado
+            COUNT(mr.id) total_reglas
         FROM menu m
-        LEFT JOIN menu mp ON mp.id = m.id_padre 
-        LEFT JOIN menu_permiso p ON p.menu_id = m.id
+        LEFT JOIN menu mp
+            ON mp.id = m.id_padre
+        LEFT JOIN menu_regla mr
+            ON mr.menu_id = m.id
+        AND mr.estRegistro = 1
         WHERE m.estRegistro = 1
-            AND m.deletedAt IS NULL
-        GROUP BY m.id, mp.titulo, m.titulo
-        ORDER BY m.id";
+        AND m.deletedAt IS NULL
+        AND m.url IS NOT NULL
+        AND TRIM(m.url) <> ''
+        GROUP BY
+            m.id,
+            mp.titulo,
+            m.titulo
+        ORDER BY
+            m.id";
 
 $result = $conn->query($sql);
 
@@ -42,26 +37,70 @@ if (!$result) {
     ]);
 
     exit;
+
 }
 
-$data = [];
+$menus = [];
 
 while ($row = $result->fetch_assoc()) {
 
-    $data[] = [
+    $menus[] = [
         'id'           => (int)$row['id'],
         'padre'        => $row['padre'],
         'titulo'       => $row['titulo'],
-        'roles'        => (int)$row['roles'],
-        'direcciones'  => (int)$row['direcciones'],
-        'usuarios'     => (int)$row['usuarios']
+        'total_reglas' => (int)$row['total_reglas']
     ];
 
 }
 
-echo json_encode(
-    $data,
-    JSON_UNESCAPED_UNICODE
-);
+/* KPI */
+
+$kpiMenus = count($menus);
+
+$rs = $conn->query("
+    SELECT COUNT(*)
+    total
+    FROM menu_regla
+    WHERE estRegistro = 1
+");
+
+$kpiReglas =
+    (int)$rs->fetch_assoc()['total'];
+
+$rs = $conn->query("
+    SELECT COUNT(DISTINCT rol_id)
+    total
+    FROM menu_regla
+    WHERE rol_id IS NOT NULL
+    AND estRegistro = 1
+");
+
+$kpiRoles =
+    (int)$rs->fetch_assoc()['total'];
+
+$rs = $conn->query("
+    SELECT COUNT(DISTINCT user_id)
+    total
+    FROM menu_regla
+    WHERE user_id IS NOT NULL
+    AND estRegistro = 1
+");
+
+$kpiUsuarios =
+    (int)$rs->fetch_assoc()['total'];
+
+echo json_encode([
+    'success' => true,
+
+    'kpis' => [
+        'menus'    => $kpiMenus,
+        'reglas'   => $kpiReglas,
+        'roles'    => $kpiRoles,
+        'usuarios' => $kpiUsuarios
+    ],
+
+    'menus' => $menus
+
+], JSON_UNESCAPED_UNICODE);
 
 $conn->close();

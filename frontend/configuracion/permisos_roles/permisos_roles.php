@@ -20,87 +20,163 @@ include BASE_PATH . 'backend/session.php';
 
     <main class="content p-3" id="main-content">
 
-        <!-- ENCABEZADO -->
+        <!-- CABECERA -->
+
         <div class="row mb-3">
+
             <div class="col-12">
+
                 <div class="card border-primary shadow-sm">
+
                     <div class="card-body">
 
                         <div class="d-flex justify-content-between align-items-center">
 
                             <div>
+
                                 <h1 class="display-6 tituloPagina mb-1">
-                                    ADMINISTRACIÓN DE PERMISOS
+                                    ADMINISTRACIÓN DE REGLAS DE ACCESO
                                 </h1>
 
                                 <p class="text-muted mb-0">
-                                    Gestión visual de roles, direcciones y usuarios asignados a los menús del sistema.
+                                    Gestión de permisos por rol, dirección y usuario mediante reglas de acceso.
                                 </p>
+
                             </div>
 
                             <div>
-                                <button class="btn btn-primary" id="btnActualizar">
+
+                                <button
+                                    class="btn btn-primary"
+                                    id="btnActualizar">
+
                                     <i class="fas fa-sync-alt"></i>
                                     Actualizar
+
                                 </button>
+
                             </div>
 
                         </div>
 
                     </div>
+
                 </div>
+
             </div>
+
         </div>
 
         <!-- KPI -->
+
         <div class="row g-3 mb-3">
 
             <div class="col-md-3">
+
                 <div class="card border-primary shadow-sm">
+
                     <div class="card-body text-center">
-                        <small class="text-muted">Menús</small>
-                        <h2 id="kpiMenus">0</h2>
+
+                        <small class="text-muted">
+                            Menús
+                        </small>
+
+                        <h2 id="kpiMenus">
+                            0
+                        </h2>
+
                     </div>
+
                 </div>
+
             </div>
 
             <div class="col-md-3">
+
                 <div class="card border-success shadow-sm">
+
                     <div class="card-body text-center">
-                        <small class="text-muted">Roles</small>
-                        <h2 class="text-success" id="kpiRoles">0</h2>
+
+                        <small class="text-muted">
+                            Reglas
+                        </small>
+
+                        <h2
+                            id="kpiReglas"
+                            class="text-success">
+
+                            0
+
+                        </h2>
+
                     </div>
+
                 </div>
+
             </div>
 
             <div class="col-md-3">
+
                 <div class="card border-warning shadow-sm">
+
                     <div class="card-body text-center">
-                        <small class="text-muted">Direcciones</small>
-                        <h2 class="text-warning" id="kpiDirecciones">0</h2>
+
+                        <small class="text-muted">
+                            Roles Utilizados
+                        </small>
+
+                        <h2
+                            id="kpiRoles"
+                            class="text-warning">
+
+                            0
+
+                        </h2>
+
                     </div>
+
                 </div>
+
             </div>
 
             <div class="col-md-3">
+
                 <div class="card border-danger shadow-sm">
+
                     <div class="card-body text-center">
-                        <small class="text-muted">Usuarios</small>
-                        <h2 class="text-danger" id="kpiUsuarios">0</h2>
+
+                        <small class="text-muted">
+                            Usuarios Específicos
+                        </small>
+
+                        <h2
+                            id="kpiUsuarios"
+                            class="text-danger">
+
+                            0
+
+                        </h2>
+
                     </div>
+
                 </div>
+
             </div>
 
         </div>
 
-        <!-- TABLA -->
+        <!-- TABLA PRINCIPAL -->
+
         <div class="row">
+
             <div class="col-12">
 
                 <div class="card border-secondary shadow-sm">
 
                     <div class="card-header bg-secondary text-white">
-                        Gestión de permisos
+
+                        Menús del sistema
+
                     </div>
 
                     <div class="card-body">
@@ -108,24 +184,40 @@ include BASE_PATH . 'backend/session.php';
                         <div class="table-responsive">
 
                             <table
-                                id="tblPermisos"
+                                id="tblMenus"
                                 class="table table-bordered table-hover table-striped table-sm align-middle">
 
-                                <thead class="table-dark text-center">
+                                <thead class="table-dark">
 
                                     <tr>
-                                        <th>ID</th>
-                                        <th>Padre</th>
-                                        <th>Menú</th>
-                                        <th>Roles</th>
-                                        <th>Direcciones</th>
-                                        <th>Usuarios</th>
-                                        <th width="120">Acciones</th>
+
+                                        <th width="70">
+                                            ID
+                                        </th>
+
+                                        <th width="80">
+                                            Padre
+                                        </th>
+
+                                        <th>
+                                            Menú
+                                        </th>
+
+                                        <th width="120">
+                                            Reglas
+                                        </th>
+
+                                        <th width="130">
+                                            Acciones
+                                        </th>
+
                                     </tr>
 
                                 </thead>
 
-                                <tbody></tbody>
+                                <tbody>
+
+                                </tbody>
 
                             </table>
 
@@ -136,135 +228,126 @@ include BASE_PATH . 'backend/session.php';
                 </div>
 
             </div>
+
         </div>
 
     </main>
 
 </div>
 
-<!-- MODAL -->
-<div class="modal fade" id="modalPermisos" tabindex="-1">
+<!-- MODAL ADMINISTRAR REGLAS -->
+<div class="modal fade" id="modalReglas" tabindex="-1">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title">
-                    Configuración de permisos
+                    Reglas de acceso
                 </h5>
                 <button
                     type="button"
                     class="btn-close btn-close-white"
-                    data-bs-dismiss="modal">
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
                 </button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="menu_id">
-                <div class="row">
-                    <div class="col-12 mb-3">
-                        <div class="card">
-                            <div class="card-header d-flex justify-content-between align-items-center">
-                                <span>Roles</span>
-                                <div>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-success"
-                                        id="btnSeleccionarTodosRoles">
-                                        Todos
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-secondary"
-                                        id="btnDeseleccionarTodosRoles">
-                                        Ninguno
-                                    </button>
-                                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <h6 class="mb-0" id="lblMenu"> </h6>
+                    <button class="btn btn-success btn-sm" id="btnNuevaRegla">
+                        <i class="fas fa-plus"></i>Nueva Regla
+                    </button>
+                </div>
+                <div id="panelRegla" class="card border-success mb-3 d-none">
+                    <div class="card-header bg-success text-white">
+                        Regla de acceso
+                    </div>
+                    <div class="card-body">
+                        <input type="hidden" id="regla_id">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nombre de la Regla</label>
+                                <input type="text" id="nombreRegla" class="form-control" style="text-transform:uppercase">
                             </div>
-                            <div class="card-body">
-                                <div id="rolesContainer" class="row g-2"></div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Efecto</label>
+                                <select id="efecto" class="form-select">
+                                    <option value="ALLOW">ALLOW</option>
+                                    <option value="DENY">DENY</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Descripción
+                                </label>
+                                <textarea id="descripcion" rows="2" class="form-control">                               </textarea>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Rol</label>
+                                <select id="rol_id" class="form-select">
+                                    <option value="">-- Seleccione --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Dirección</label>
+                                <select id="direccion_id" class="form-select">
+                                    <option value="">-- Seleccione --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Usuario</label>
+                                <select id="user_id" class="form-select">
+                                    <option value="">-- Seleccione --</option>
+                                </select>
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 mb-3">
-                        <div class="card">
-                            <div class="card-header d-flex justify-content-between align-items-center">
-                                <span>Direcciones</span>
-                                <div>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-success"
-                                        id="btnSeleccionarTodasDirecciones">
-                                        Todas
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-secondary"
-                                        id="btnDeseleccionarTodasDirecciones">
-                                        Ninguna
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div id="direccionesContainer" class="permisos-grid"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-header d-flex justify-content-between align-items-center">
-                                <span>Usuarios</span>
-                                <div>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-success"
-                                        id="btnSeleccionarTodosUsuarios">
-                                        Todos
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-secondary"
-                                        id="btnDeseleccionarTodosUsuarios">
-                                        Ninguno
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="mb-3">
-                                    <input
-                                        type="text"
-                                        id="txtBuscarUsuario"
-                                        class="form-control"
-                                        placeholder="Buscar usuario...">
-                                </div>
-                                <div
-                                    id="usuariosContainer"
-                                    class="permisos-grid">
-                                </div>
-                            </div>
-                        </div>
+                    <div class="card-footer text-end">
+                        <button class="btn btn-secondary" id="btnCancelarRegla">
+                            Cancelar
+                        </button>
+                        <button class="btn btn-success" id="btnGuardarRegla">
+                            Guardar
+                        </button>
                     </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button
-                    class="btn btn-success"
-                    id="btnGuardar">
-                    <i class="fas fa-save"></i>
-                    Guardar
-                </button>
+                <table id="tblReglas" class="table table-bordered table-hover table-striped table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Rol</th>
+                            <th>Dirección</th>
+                            <th>Usuario</th>
+                            <th>Efecto</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 </div>
 
-<div id="base_url" data-base-url="<?= $base_url ?>"></div>
+
+
+<div
+    id="base_url"
+    data-base-url="<?= $base_url ?>">
+</div>
 
 <?php include BASE_PATH . 'frontend/partials/footer.php'; ?>
-<?php include_once BASE_PATH . 'frontend/partials/scripts.php'; ?>
-
-
+<?php include BASE_PATH . 'frontend/partials/scripts.php'; ?>
 
 <script>
-    const base_url =
-        document.getElementById('base_url').dataset.baseUrl;
+
+const base_url =
+    document.getElementById('base_url')
+            .dataset
+            .baseUrl;
+
 </script>
 
 <script src="<?= $base_url ?>/assets/js/permisos_roles/permisos_roles.js"></script>

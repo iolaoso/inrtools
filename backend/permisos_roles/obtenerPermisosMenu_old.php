@@ -125,7 +125,6 @@ $sql = "
 SELECT
     u.id,
     u.nickname,
-
     CASE
         WHEN EXISTS (
             SELECT 1

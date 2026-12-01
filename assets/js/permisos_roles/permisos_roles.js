@@ -1,324 +1,84 @@
-let permisos = [];
-let modalPermisos = null;
-
-document.addEventListener('DOMContentLoaded', () => {
-
-    modalPermisos = new bootstrap.Modal(
-        document.getElementById('modalPermisos')
-    );
-
-    cargarPermisos();
-
-    document
-        .getElementById('btnActualizar')
-        ?.addEventListener(
-            'click',
-            cargarPermisos
+async function cargarMenus() {
+    try {
+        const response = await fetch(
+            `${base_url}/backend/permisos_roles/listarMenusPermisos.php`
         );
+        const data = await response.json();
+        if (!data.success) {
+            throw new Error(data.message);
+        }
+        tblMenus.clear();
+        tblMenus.rows.add(data.menus);
+        tblMenus.draw();
+        document.getElementById('kpiMenus').textContent = data.kpis.menus;
+        document.getElementById('kpiReglas').textContent = data.kpis.reglas;
+        document.getElementById('kpiRoles').textContent =  data.kpis.roles;
+        document.getElementById('kpiUsuarios').textContent = data.kpis.usuarios;
+    }
+    catch(error) {
+        console.error(error);
+        mostrarToast(
+            'Error cargando menús',
+            'error');
+    }
+}
 
-});
-
-/* ====================================================
-   CARGAR DATOS
-==================================================== */
-
-async function cargarPermisos() {
+async function cargarCatalogos() {
 
     try {
 
         const response = await fetch(
-            `${base_url}/backend/permisos_roles/listarMenusPermisos.php`
+            `${base_url}/backend/permisos_roles/obtenerCatalogos.php`
         );
 
-        permisos = await response.json();
+        const data = await response.json();
 
-        renderTabla();
-        actualizarKPIs();
-
-    } catch (error) {
-
-        console.error(
-            'Error cargando permisos:',
-            error
-        );
-
-        mostrarMensaje(
-            'Error al cargar permisos',
-            'danger'
-        );
-
-    }
-
-}
-
-/* ====================================================
-   TABLA
-==================================================== */
-
-function renderTabla() {
-
-    const tbody =
-        document.querySelector(
-            '#tblPermisos tbody'
-        );
-
-    tbody.innerHTML = '';
-
-    permisos.forEach(row => {
-
-        const tr =
-            document.createElement('tr');
-
-        tr.innerHTML = `
-            <td class="text-center">
-                ${row.id}
-            </td>
-
-            <td>
-                ${row.padre ?? 'RAIZ'}
-            </td>
-
-            <td>
-                ${row.titulo}
-            </td>
-
-            <td class="text-center">
-                <span class="badge bg-success">
-                    ${row.roles}
-                </span>
-            </td>
-
-            <td class="text-center">
-                <span class="badge bg-warning text-dark">
-                    ${row.direcciones}
-                </span>
-            </td>
-
-            <td class="text-center">
-                <span class="badge bg-info">
-                    ${row.usuarios}
-                </span>
-            </td>
-
-            <td class="text-center">
-
-                <button
-                    class="btn btn-sm btn-primary"
-                    onclick="editarMenu(${row.id})">
-
-                    <i class="fas fa-edit"></i>
-
-                </button>
-
-            </td>
-        `;
-
-        tbody.appendChild(tr);
-
-    });
-
-    if ($.fn.DataTable.isDataTable('#tblPermisos')) {
-        $('#tblPermisos').DataTable().destroy();
-    }
-
-    $('#tblPermisos').DataTable({
-        autoWidth: true,
-        dom: '<"botones"B><"filtro"f><"ctabla"rt><"pie"ip>',
-        pageLength: 10,
-        paging: true,
-        info: true,
-        ordering: true,
-        searching: true,
-        lengthChange: false,
-        buttons: [
-            {
-                extend: 'excelHtml5',
-                title: 'Reporte_Permisos_INR'
-            },
-            {
-                extend: 'pdfHtml5',
-                title: 'Reporte_Permisos_INR'
-            },
-            {
-                extend: 'print',
-                title: 'Reporte_Permisos_INR'
-            },
-            'colvis'
-        ],
-        language: {
-            zeroRecords: "No se encontraron resultados",
-            info: "Mostrando página _PAGE_ de _PAGES_",
-            infoEmpty: "No hay registros disponibles",
-            infoFiltered: "(filtrado de _MAX_ registros)",
-            search: "Buscar:",
-            paginate: {
-                first: "Primero",
-                last: "Último",
-                next: "Siguiente",
-                previous: "Anterior"
-            }
+        if (!data.success) {
+            throw new Error(data.message);
         }
-    });                         
 
-}
-
-/* ====================================================
-   KPI
-==================================================== */
-
-function actualizarKPIs() {
-
-    document.getElementById(
-        'kpiMenus'
-    ).textContent = permisos.length;
-
-    let totalRoles = 0;
-    let totalDirecciones = 0;
-    let totalUsuarios = 0;
-
-    permisos.forEach(row => {
-
-        totalRoles +=
-            Number(row.roles);
-
-        totalDirecciones +=
-            Number(row.direcciones);
-
-        totalUsuarios +=
-            Number(row.usuarios);
-
-    });
-
-    document.getElementById(
-        'kpiRoles'
-    ).textContent = totalRoles;
-
-    document.getElementById(
-        'kpiDirecciones'
-    ).textContent = totalDirecciones;
-
-    document.getElementById(
-        'kpiUsuarios'
-    ).textContent = totalUsuarios;
-
-}
-
-/* ====================================================
-   EDITAR MENU
-==================================================== */
-
-function editarMenu(menuId) {
-
-    const menu =
-        permisos.find(
-            x => Number(x.id) === Number(menuId)
+        cargarComboRoles(
+            data.roles
         );
 
-    if (!menu) {
-        return;
+        cargarComboDirecciones(
+            data.direcciones
+        );
+
+        cargarComboUsuarios(
+            data.usuarios
+        );
+
     }
-
-    document.getElementById(
-        'menu_id'
-    ).value = menu.id;
-
-    document.getElementById(
-        'rolesContainer'
-    ).innerHTML =
-        '<div class="text-muted">Cargando roles...</div>';
-
-    document.getElementById(
-        'direccionesContainer'
-    ).innerHTML =
-        '<div class="text-muted">Cargando direcciones...</div>';
-
-    document.getElementById(
-        'usuariosContainer'
-    ).innerHTML =
-        '<div class="text-muted">Cargando usuarios...</div>';
-
-    modalPermisos.show();
-
-    cargarDetalleMenu(menuId);
-
-}
-
-/* ====================================================
-   DETALLE MENU
-==================================================== */
-
-async function cargarDetalleMenu(menuId) {
-
-    try {
-
-        const response =
-            await fetch(
-                `${base_url}/backend/permisos_roles/obtenerPermisosMenu.php?id=${menuId}`
-            );
-
-        const data = await response.json(); 
-
-        // para ver el resultado en consola 
-        /* const texto = await response.text();
-        console.log(texto);
-        return; */
-
-        renderRoles(
-            data.roles || []
-        );
-
-        renderDirecciones(
-            data.direcciones || []
-        );
-
-        renderUsuarios(
-            data.usuarios || []
-        );
-
-    } catch (error) {
+    catch(error) {
 
         console.error(error);
 
-        mostrarMensaje(
-            'Error obteniendo permisos',
-            'danger'
+        mostrarToast(
+            'Error cargando catálogos',
+            'error'
         );
 
     }
 
 }
 
-/* ====================================================
-   ROLES
-==================================================== */
+function cargarComboRoles(roles) {
 
-function renderRoles(roles) {
+    const combo =
+        document.getElementById('rol_id');
 
-    const container = document.getElementById('rolesContainer');
-    container.innerHTML = '';
+    combo.innerHTML =
+        '<option value="">-- Seleccione --</option>';
 
-    roles.forEach(item => {
+    roles.forEach(rol => {
 
-    container.insertAdjacentHTML(
+        combo.insertAdjacentHTML(
             'beforeend',
             `
-            <div class="col-md-3 col-lg-2">
-
-                <div class="form-check">
-
-                    <input
-                        class="form-check-input rolCheck"
-                        type="checkbox"
-                        value="${item.id}"
-                        ${item.asignado ? 'checked' : ''}>
-
-                    <label class="form-check-label">
-                        ${item.nombre}
-                    </label>
-
-                </div>
-
-            </div>
+            <option value="${rol.id}">
+                ${rol.nombre}
+            </option>
             `
         );
 
@@ -326,33 +86,22 @@ function renderRoles(roles) {
 
 }
 
-/* ====================================================
-   DIRECCIONES
-==================================================== */
+function cargarComboDirecciones(direcciones) {
 
-function renderDirecciones(direcciones) {
+    const combo =
+        document.getElementById('direccion_id');
 
-    const container = document.getElementById('direccionesContainer');
-    container.innerHTML = '';
+    combo.innerHTML =
+        '<option value="">-- Seleccione --</option>';
 
-    direcciones.forEach(item => {
+    direcciones.forEach(direccion => {
 
-        container.insertAdjacentHTML(
+        combo.insertAdjacentHTML(
             'beforeend',
             `
-            <div class="form-check">
-
-                <input
-                    class="form-check-input direccionCheck"
-                    type="checkbox"
-                    value="${item.id}"
-                    ${item.asignado ? 'checked' : ''}>
-
-                <label class="form-check-label">
-                    ${item.direccion}
-                </label>
-
-            </div>
+            <option value="${direccion.id}">
+                ${direccion.nombre}
+            </option>
             `
         );
 
@@ -360,344 +109,326 @@ function renderDirecciones(direcciones) {
 
 }
 
-/* ====================================================
-   USUARIOS
-==================================================== */
-
-function renderUsuarios(usuarios) {
-
-    const container =
-        document.getElementById(
-            'usuariosContainer'
-        );
-
-    container.innerHTML = '';
-
-    usuarios.forEach(item => {
-
-        container.insertAdjacentHTML(
+function cargarComboUsuarios(usuarios) {
+    const combo = document.getElementById('user_id');
+    combo.innerHTML ='<option value="">-- Seleccione --</option>';
+    usuarios.forEach(usuario => {
+        combo.insertAdjacentHTML(
             'beforeend',
             `
-            <div
-                class="form-check usuario-item"
-                data-nickname="${item.nickname.toLowerCase()}">
-
-                <input
-                    class="form-check-input usuarioCheck"
-                    type="checkbox"
-                    value="${item.id}"
-                    ${item.asignado ? 'checked' : ''}>
-
-                <label class="form-check-label">
-                    ${item.nickname}
-                </label>
-
-            </div>
+            <option value="${usuario.id}">
+                ${usuario.nombre}
+            </option>
             `
         );
+    });
+}
 
+function mostrarToast(mensaje, tipo = 'success') {
+
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: tipo,
+        title: mensaje,
+        showConfirmButton: false,
+        timer: 2500,
+        timerProgressBar: true
     });
 
 }
 
-
-/* ====================================================
-   MENSAJES
-==================================================== */
-
-function mostrarMensaje(
-    mensaje,
-    tipo = 'success'
-) {
-
-    console.log(
-        `[${tipo}] ${mensaje}`
-    );
-
-}
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnSeleccionarTodosRoles'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.rolCheck'
-            )
-            .forEach(check => {
-
-                check.checked = true;
-
-            });
-
-    }
-);
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnDeseleccionarTodosRoles'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.rolCheck'
-            )
-            .forEach(check => {
-
-                check.checked = false;
-
-            });
-
-    }
-);
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnSeleccionarTodasDirecciones'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.direccionCheck'
-            )
-            .forEach(check => {
-
-                check.checked = true;
-
-            });
-
-    }
-);
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnDeseleccionarTodasDirecciones'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.direccionCheck'
-            )
-            .forEach(check => {
-
-                check.checked = false;
-
-            });
-
-    }
-);
-
-
-
-document.addEventListener(
-    'input',
-    function(e){
-
-        if(
-            e.target.id !==
-            'txtBuscarUsuario'
-        ){
-            return;
-        }
-
-        const texto =
-            e.target.value
-            .toLowerCase();
-
-        document
-            .querySelectorAll(
-                '.usuario-item'
-            )
-            .forEach(item => {
-
-                const usuario =
-                    item.dataset.nickname;
-
-                item.style.display =
-                    usuario.includes(texto)
-                    ? ''
-                    : 'none';
-
-            });
-
-    }
-);
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnSeleccionarTodosUsuarios'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.usuarioCheck'
-            )
-            .forEach(check => {
-
-                check.checked = true;
-
-            });
-
-    }
-);
-
-document.addEventListener(
-    'click',
-    function(e){
-
-        if(
-            e.target.id !==
-            'btnDeseleccionarTodosUsuarios'
-        ){
-            return;
-        }
-
-        document
-            .querySelectorAll(
-                '.usuarioCheck'
-            )
-            .forEach(check => {
-
-                check.checked = false;
-
-            });
-
-    }
-);
-
-document
-    .getElementById('btnGuardar')
-    ?.addEventListener(
-        'click',
-        guardarPermisos
-    );
-
-    async function guardarPermisos() {
-
+async function guardarRegla() {
     try {
-
-        const menuId =
-            document.getElementById(
-                'menu_id'
-            ).value;
-
-        const roles =
-            [...document.querySelectorAll(
-                '.rolCheck:checked'
-            )].map(x => x.value);
-
-        const direcciones =
-            [...document.querySelectorAll(
-                '.direccionCheck:checked'
-            )].map(x => x.value);
-
-        const usuarios =
-            [...document.querySelectorAll(
-                '.usuarioCheck:checked'
-            )].map(x => x.value);
-
-        const payload = {
-
-            menu_id: menuId,
-
-            roles,
-
-            direcciones,
-
-            usuarios
-
+        const data = {
+            id:             Number(document.getElementById('regla_id').value || 0),
+            menu_id:        Number(document.getElementById('menu_id').value),
+            regla:          document.getElementById('nombreRegla').value.trim(),
+            descripcion:    document.getElementById('descripcion').value.trim(),
+            rol_id:         document.getElementById('rol_id').value || null,
+            direccion_id:   document.getElementById('direccion_id').value || null,
+            user_id:        document.getElementById('user_id').value || null,
+            efecto:         document.getElementById('efecto').value
         };
 
-        console.log(
-            'Payload permisos:',
-            payload
-        );
+        console.log(data);
 
-        const response =
-            await fetch(
-                `${base_url}/backend/permisos_roles/guardarPermisosMenu.php`,
-                {
-                    method: 'POST',
-
-                    headers: {
-                        'Content-Type':
-                            'application/json'
-                    },
-
-                    body:
-                        JSON.stringify(payload)
-                }
-            );
-
-        const data =
-            await response.json();
-
-        if (data.success) {
-
-            mostrarMensaje(
-                'Permisos actualizados',
-                'success'
-            );
-
-            bootstrap.Modal
-                .getInstance(
-                    document.getElementById(
-                        'modalPermisos'
-                    )
-                )
-                .hide();
-
-            cargarPermisos();
-
-        } else {
-
-            mostrarMensaje(
-                data.message,
-                'danger'
-            );
-
+        if (!data.regla) {
+            mostrarToast('Debe ingresar una Regla','warning');
+            return;
+        }
+        if (
+            !data.rol_id &&
+            !data.direccion_id &&
+            !data.user_id
+        ) {
+            mostrarToast('Debe seleccionar Rol, Dirección o Usuario','warning');
+            return;
         }
 
-    } catch (error) {
+        const response = await fetch(
+            `${base_url}/backend/permisos_roles/guardarRegla.php`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            }
+        );
 
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.message);
+        }
+
+        document.getElementById('panelRegla').classList.add('d-none');
+
+        mostrarToast(result.message,'success');
+
+        await cargarReglas(document.getElementById('menu_id').value);
+        await cargarMenus();
+
+        limpiarFormularioRegla();
+    }
+    catch (error) {
         console.error(error);
+        mostrarToast(error.message,'error');
 
-        mostrarMensaje(
-            'Error al guardar',
-            'danger'
+    }
+
+}
+
+
+let tblMenus;
+function inicializarTablaMenus() {
+    tblMenus = $('#tblMenus').DataTable({
+        destroy: true,
+        pageLength: 25,
+        responsive: true,
+        columns: [
+            {data: 'id'},
+            {
+             data: 'padre',
+             defaultContent: ''
+            },
+            {data: 'titulo'},
+            {
+             data: 'total_reglas',
+             className: 'text-center'
+            },
+            {
+             data: null,
+             className: 'text-center',
+             orderable: false,
+             render: function(data) {
+                return `
+                        <button
+                            class="btn btn-primary btn-sm btnAdministrar"
+                            data-id="${data.id}"
+                            data-titulo="${data.titulo}">
+                            <i class="fas fa-shield-alt"></i>
+                        </button>
+                    `;
+                }
+            }
+        ]
+    });
+}
+
+$(document).on(
+    'click',
+    '.btnAdministrar',
+    function() {
+
+        const menuId =
+            $(this).data('id');
+
+        const titulo =
+            $(this).data('titulo');
+
+        $('#menu_id').val(
+            menuId
+        );
+
+        $('#lblMenu').text(
+            titulo
+        );
+
+        cargarReglas(menuId);
+
+        $('#modalReglas').modal(
+            'show'
         );
 
     }
+);
+
+$(document).ready(function() {
+    inicializarTablaMenus();
+    cargarMenus();
+    cargarCatalogos();
+});
+
+async function cargarReglas(menuId) {
+
+    try {
+
+        const response = await fetch(
+            `${base_url}/backend/permisos_roles/obtenerReglas.php?menu_id=${menuId}`
+        );
+
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error(data.message);
+        }
+
+        const tbody =
+            document.querySelector(
+                '#tblReglas tbody'
+            );
+
+        tbody.innerHTML = '';
+
+        data.reglas.forEach(regla => {
+
+            let tipo = '';
+
+            if (regla.user_id) {
+
+                tipo = 'USUARIO';
+
+            } else if (
+                regla.rol_id &&
+                regla.direccion_id
+            ) {
+
+                tipo = 'ROL + DIRECCIÓN';
+
+            } else if (
+                regla.rol_id
+            ) {
+
+                tipo = 'ROL';
+
+            } else if (
+                regla.direccion_id
+            ) {
+
+                tipo = 'DIRECCIÓN';
+
+            }
+
+            tbody.insertAdjacentHTML(
+                'beforeend',
+                `
+                <tr>
+
+                    <td>
+                        ${regla.id}
+                    </td>
+
+                    <td>
+                        ${regla.nombre ?? ''}
+                    </td>
+
+                    <td>
+                        ${tipo}
+                    </td>
+
+                    <td>
+                        ${regla.rol_nombre ?? ''}
+                    </td>
+
+                    <td>
+                        ${regla.direccion_nombre ?? ''}
+                    </td>
+
+                    <td>
+                        ${regla.usuario_nombre ?? ''}
+                    </td>
+
+                    <td>
+
+                        <span class="badge ${
+                            regla.efecto === 'ALLOW'
+                                ? 'bg-success'
+                                : 'bg-danger'
+                        }">
+
+                            ${regla.efecto}
+
+                        </span>
+
+                    </td>
+
+                    <td class="text-center">
+
+                        <button
+                            class="btn btn-warning btn-sm btnEditarRegla"
+                            data-id="${regla.id}">
+
+                            <i class="fas fa-edit"></i>
+
+                        </button>
+
+                        <button
+                            class="btn btn-danger btn-sm btnEliminarRegla"
+                            data-id="${regla.id}">
+
+                            <i class="fas fa-trash"></i>
+
+                        </button>
+
+                    </td>
+
+                </tr>
+                `
+            );
+
+        });
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+        mostrarToast(
+            'Error cargando reglas',
+            'error'
+        );
+
+    }
+
 }
 
+function limpiarFormularioRegla() {
+
+    $('#regla_id').val('');
+
+    $('#nombre').val('');
+
+    $('#descripcion').val('');
+
+    $('#rol_id').val('');
+
+    $('#direccion_id').val('');
+
+    $('#user_id').val('');
+
+    $('#efecto').val('ALLOW');
+
+}
+
+document.getElementById('btnNuevaRegla').addEventListener('click',() => {
+    limpiarFormularioRegla();
+    document.getElementById('panelRegla').classList.remove('d-none');
+});
+
+document.getElementById('btnCancelarRegla').addEventListener('click',() => {
+    document.getElementById('panelRegla').classList.add('d-none');
+});
+
+document.getElementById('btnGuardarRegla').addEventListener('click',guardarRegla);

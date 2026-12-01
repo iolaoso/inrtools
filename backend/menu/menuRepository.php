@@ -1,10 +1,7 @@
 <?php
 
-function obtenerMenusRaiz(
-    mysqli $conn
-): array
-{
-    $sql = "
+function obtenerMenusRaiz(mysqli $conn): array{
+     $sql = "
         SELECT id
         FROM menu
         WHERE id_padre IS NULL
@@ -22,76 +19,60 @@ function obtenerMenusRaiz(
     return $menus;
 }
 
-function obtenerMenuIdsPermitidos(
-    mysqli $conn,
-    int $userId,
-    int $rolId,
-    int $direccionId
-): array
-{
-    $roles = [];
-    $direcciones = [];
-    $usuarios = [];
+function obtenerMenuIdsPermitidos(mysqli $conn,int $userId,int $rolId,int $direccionId): array {
+    // Super User Global
+    $sql = "SELECT 1
+            FROM menu_regla
+            WHERE menu_id = 0
+            AND rol_id = ? AND efecto = 'ALLOW' AND estRegistro = 1 LIMIT 1";
 
-    // Roles
-    $stmt = $conn->prepare("
-        SELECT DISTINCT menu_id
-        FROM menu_permiso
-        WHERE rol_id = ?
-    ");
-
+    $stmt = $conn->prepare($sql);
     $stmt->bind_param('i', $rolId);
     $stmt->execute();
 
-    $rs = $stmt->get_result();
+    if ($stmt->get_result()->num_rows > 0) {
+        $sql = "SELECT id
+                FROM menu
+                WHERE url IS NOT NULL AND TRIM(url) <> '' AND estRegistro = 1";
 
-    while ($row = $rs->fetch_assoc()) {
-        $roles[] = (int)$row['menu_id'];
+        $rs = $conn->query($sql);
+        $menuIds = [];
+        while ($row = $rs->fetch_assoc()) {
+            $menuIds[] = (int)$row['id'];
+        }
+        return $menuIds;
     }
 
-    // Direcciones
-    $stmt = $conn->prepare("
-        SELECT DISTINCT menu_id
-        FROM menu_permiso
-        WHERE direccion_id = ?
-    ");
+    // Reglas normales
+    $sql = "SELECT DISTINCT menu_id
+            FROM menu_regla
+            WHERE estRegistro = 1 
+            AND efecto = 'ALLOW' 
+            AND menu_id > 0 
+            AND (user_id = ? OR (rol_id = ? AND direccion_id = ?) 
+                OR (rol_id = ? AND direccion_id IS NULL) 
+                OR (direccion_id = ? AND rol_id IS NULL))";
 
-    $stmt->bind_param('i', $direccionId);
-    $stmt->execute();
+    $stmt = $conn->prepare($sql);
 
-    $rs = $stmt->get_result();
-
-    while ($row = $rs->fetch_assoc()) {
-        $direcciones[] = (int)$row['menu_id'];
-    }
-
-    // Usuarios
-    $stmt = $conn->prepare("
-        SELECT DISTINCT menu_id
-        FROM menu_permiso
-        WHERE user_id = ?
-    ");
-
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-
-    $rs = $stmt->get_result();
-
-    while ($row = $rs->fetch_assoc()) {
-        $usuarios[] = (int)$row['menu_id'];
-    }
-
-    return array_values(
-        array_unique(
-            array_merge(
-                array_intersect(
-                    $roles,
-                    $direcciones
-                ),
-                $usuarios
-            )
-        )
+    $stmt->bind_param(
+        'iiiii',
+        $userId,
+        $rolId,
+        $direccionId,
+        $rolId,
+        $direccionId
     );
+
+    $stmt->execute();
+    $rs = $stmt->get_result();
+    $menuIds = [];
+
+    while ($row = $rs->fetch_assoc()) {
+        $menuIds[] = (int)$row['menu_id'];
+    }
+
+    return array_values(array_unique($menuIds));
 }
 
 function obtenerMenuIdsConPadres(
@@ -146,7 +127,7 @@ function obtenerMenuIdsConPadres(
     );
 }
 
-function obtenerMenuIdsConHijos(
+/* function obtenerMenuIdsConHijos(
     mysqli $conn,
     array $menuIds
 ): array
@@ -207,7 +188,7 @@ function obtenerMenuIdsConHijos(
     }
 
     return $resultado;
-}
+} */
 
 function obtenerMenus(
     mysqli $conn,
@@ -292,55 +273,13 @@ function construirArbolMenu(array $menus): array
     return $arbol;
 }
 
-function obtenerMenuUsuario(
-    mysqli $conn,
-    int $userId,
-    int $rolId,
-    int $direccionId
-): array
-{
-    $menuIds =
-        obtenerMenuIdsPermitidos(
-            $conn,
-            $userId,
-            $rolId,
-            $direccionId
-        );
-
-    $menuIds =
-        obtenerMenuIdsConPadres(
-            $conn,
-            $menuIds
-        );
-
-    $menuIds =
-        obtenerMenuIdsConHijos(
-            $conn,
-            $menuIds
-        );
-
-    $menusRaiz =
-        obtenerMenusRaiz(
-            $conn
-        );
-
-    $menuIds =
-        array_unique(
-            array_merge(
-                $menuIds,
-                $menusRaiz
-            )
-        );
-
-    $menus =
-        obtenerMenus(
-            $conn,
-            $menuIds
-        );
-
-    return construirArbolMenu(
-        $menus
-    );
+function obtenerMenuUsuario(mysqli $conn,int $userId,int $rolId,int $direccionId): array{
+    $menuIds = obtenerMenuIdsPermitidos($conn,$userId,$rolId,$direccionId);
+    $menuIds = obtenerMenuIdsConPadres($conn,$menuIds); 
+    $menusRaiz =  obtenerMenusRaiz($conn);
+    $menuIds = array_unique(array_merge($menuIds,$menusRaiz));
+    $menus = obtenerMenus($conn,$menuIds);
+    return construirArbolMenu($menus);
 }
 
 
