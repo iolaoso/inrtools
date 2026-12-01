@@ -205,7 +205,7 @@ let tblMenus;
 function inicializarTablaMenus() {
     tblMenus = $('#tblMenus').DataTable({
         destroy: true,
-        pageLength: 25,
+        pageLength: 10,
         responsive: true,
         columns: [
             {data: 'id'},
@@ -422,6 +422,93 @@ function limpiarFormularioRegla() {
 
 }
 
+async function abrirAuditoria() {
+    try {
+        const response = await fetch(`${base_url}/backend/permisos_roles/obtenerAuditoria.php`);
+        const data = await response.json();
+        const tbody = document.querySelector('#tblAuditoria tbody');
+
+        tbody.innerHTML = '';
+
+        data.data.forEach(row => {
+            tbody.insertAdjacentHTML(
+                'beforeend',
+                `
+                <tr>
+                    <td>${row.id}</td>
+                    <td>${row.nickname}</td>
+                    <td>${row.nombre}</td>
+                    <td>${row.direccion}</td>
+                    <td>${row.menu}</td>
+                    <td>${row.regla_id}</td>
+                    <td>${row.regla}</td>
+                    <td>${row.efecto}</td>
+                </tr>
+                `
+            );
+        });
+
+        if ($.fn.DataTable.isDataTable('#tblAuditoria')) {
+            $('#tblAuditoria').DataTable().destroy();
+        }
+
+        const tblAuditoria = $('#tblAuditoria').DataTable({
+            pageLength: 10,
+            lengthChange: false,
+            paging: true,
+            searching: true,
+            ordering: true,
+            info: true,
+            autoWidth: false,
+            dom: '<"row mb-2"<"col-md-6"B><"col-md-6"f>>rt<"row mt-2"<"col-md-6"i><"col-md-6"p>>',
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    title: 'Auditoria_Permisos_INRTools',
+                    text: '<i class="fas fa-file-excel"></i> Excel'
+                },
+                {
+                    extend: 'pdfHtml5',
+                    title: 'Auditoria_Permisos_INRTools',
+                    orientation: 'landscape',
+                    pageSize: 'LEGAL',
+                    text: '<i class="fas fa-file-pdf"></i> PDF'
+                },
+                {
+                    extend: 'print',
+                    title: 'Auditoria_Permisos_INRTools',
+                    text: '<i class="fas fa-print"></i> Imprimir'
+                }
+            ],
+            language: {
+                zeroRecords: 'No se encontraron registros',
+                info: 'Mostrando página _PAGE_ de _PAGES_',
+                infoEmpty: 'No existen registros',
+                search: 'Buscar:',
+                paginate: {
+                    first: 'Primero',
+                    last: 'Último',
+                    next: 'Siguiente', 
+                    previous: 'Anterior'
+                }
+            }
+        });
+
+        new bootstrap.Modal(
+            document.getElementById(
+                'modalAuditoria'
+            )
+        ).show();
+
+    }
+    catch(error) {
+
+        console.error(error);
+
+    }
+
+}
+
 document.getElementById('btnNuevaRegla').addEventListener('click',() => {
     limpiarFormularioRegla();
     document.getElementById('panelRegla').classList.remove('d-none');
@@ -432,3 +519,5 @@ document.getElementById('btnCancelarRegla').addEventListener('click',() => {
 });
 
 document.getElementById('btnGuardarRegla').addEventListener('click',guardarRegla);
+
+document.getElementById('btnAuditoria').addEventListener('click',abrirAuditoria);
